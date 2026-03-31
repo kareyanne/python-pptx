@@ -51,6 +51,24 @@ class BaseSlidePart(XmlPart):
         rId = self.relate_to(image_part, RT.IMAGE)
         return image_part, rId
 
+    def get_or_add_svg_image_parts(self, image_file: str | IO[bytes]):
+        """Return `(svg_part, svg_rId, png_rId)` for an SVG `image_file`.
+
+        Creates both an SVG image part and a PNG fallback image part, each
+        related to this slide. The PNG fallback ensures compatibility with
+        PowerPoint 2013 and Google Slides.
+        """
+        from pptx.parts.image import SvgImagePart
+
+        svg_part = self._package.get_or_add_image_part(image_file)
+        assert isinstance(svg_part, SvgImagePart)
+        svg_rId = self.relate_to(svg_part, RT.IMAGE)
+
+        png_part = svg_part.png_fallback_part()
+        png_rId = self.relate_to(png_part, RT.IMAGE)
+
+        return svg_part, svg_rId, png_rId
+
     @property
     def name(self) -> str:
         """Internal name of this slide."""

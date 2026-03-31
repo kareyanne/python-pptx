@@ -296,6 +296,17 @@ class SvgImagePart(ImagePart):
         """A |Svg| object containing the SVG in this image part."""
         return Svg(self._blob, self.desc)
 
+    def png_fallback_part(self) -> ImagePart:
+        """Return an |ImagePart| containing a PNG rasterization of this SVG."""
+        png_image = self.image.to_png_image()
+        return ImagePart(
+            self._package.next_image_partname("png"),
+            CT.PNG,
+            self._package,
+            png_image.blob,
+            png_image.filename,
+        )
+
 
 class Svg(Image):
     """Immutable value object representing an SVG image."""
@@ -330,6 +341,24 @@ class Svg(Image):
         """A (width, height) 2-tuple representing the SVG viewport in CSS pixels."""
         width_px, height_px = _svg_viewport_px_size(self._root)
         return int(round(width_px)), int(round(height_px))
+
+    def to_png_blob(self) -> bytes:
+        """Return a PNG rasterization of this SVG as bytes.
+
+        Tries cairosvg first for high-quality rendering. Falls back to a
+        minimal 1x1 transparent PNG if cairosvg is not available.
+        """
+        width_px, height_px = self._px_size
+        return _rasterize_svg_to_png(self._blob, width_px, height_px)
+
+    def to_png_image(self) -> Image:
+        """Return an |Image| object containing a PNG rasterization of this SVG."""
+        png_blob = self.to_png_blob()
+        filename = None
+        if self._filename is not None:
+            base = os.path.splitext(self._filename)[0]
+            filename = f"{base}.png"
+        return Image(png_blob, filename)
 
     @lazyproperty
     def _root(self) -> ElementTree.Element:
@@ -432,3 +461,27 @@ def _svg_length_to_px(length: str | None) -> float | None:
         return magnitude * _SVG_PX_PER_INCH / 6.0
 
     raise ValueError(f"unsupported SVG length unit '{unit}'")
+
+
+def _rasterize_svg_to_png(svg_blob: bytes, width_px: int, height_px: int) -> bytes:
+    """Rasterize SVG bytes to PNG.
+
+    Uses cairosvg if available for high-quality output. Falls back to a
+    minimal transparent PNG (via Pillow) when cairosvg is not installed.
+    """
+    try:
+        import cairosvg
+
+        return cairosvg.svg2png(
+            bytestring=svg_blob,
+            output_width=width_px,
+            output_height=height_px,
+        )
+    except (ImportError, OSError):
+        pass
+
+    # Fallback: transparent PNG via Pillow
+    img = PIL_Image.new("RGBA", (width_px, height_px), (0, 0, 0, 0))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()

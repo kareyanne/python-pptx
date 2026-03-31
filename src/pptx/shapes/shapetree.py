@@ -368,6 +368,8 @@ class _BaseGroupShapes(_BaseShapes):
         aspect ratio.
         """
         image_part, rId = self.part.get_or_add_image_part(image_file)
+        if image_part.ext == "svg":
+            return self.add_svg(image_file, left, top, width, height)
         pic = self._add_pic_from_image_part(image_part, rId, left, top, width, height)
         self._recalculate_extents()
         return cast(Picture, self._shape_factory(pic))
@@ -380,8 +382,13 @@ class _BaseGroupShapes(_BaseShapes):
         width: Length | None = None,
         height: Length | None = None,
     ) -> Picture:
-        """Add picture shape displaying the SVG in `svg_file`."""
-        return self.add_picture(svg_file, left, top, width, height)
+        """Add picture shape displaying the SVG in `svg_file` with PNG fallback."""
+        svg_part, svg_rId, png_rId = self.part.get_or_add_svg_image_parts(svg_file)
+        pic = self._add_svg_pic_from_image_part(
+            svg_part, png_rId, svg_rId, left, top, width, height
+        )
+        self._recalculate_extents()
+        return cast(Picture, self._shape_factory(pic))
 
     def add_shape(
         self, autoshape_type_id: MSO_SHAPE, left: Length, top: Length, width: Length, height: Length
@@ -494,10 +501,27 @@ class _BaseGroupShapes(_BaseShapes):
         scaled_cx, scaled_cy = image_part.scale(cx, cy)
         name = "Picture %d" % (id_ - 1)
         desc = image_part.desc
-        if image_part.ext == "svg":
-            pic = self._grpSp.add_svg_pic(id_, name, desc, rId, x, y, scaled_cx, scaled_cy)
-        else:
-            pic = self._grpSp.add_pic(id_, name, desc, rId, x, y, scaled_cx, scaled_cy)
+        pic = self._grpSp.add_pic(id_, name, desc, rId, x, y, scaled_cx, scaled_cy)
+        return pic
+
+    def _add_svg_pic_from_image_part(
+        self,
+        svg_part: ImagePart,
+        png_rId: str,
+        svg_rId: str,
+        x: Length,
+        y: Length,
+        cx: Length | None,
+        cy: Length | None,
+    ) -> CT_Picture:
+        """Return a newly appended `p:pic` element with SVG + PNG fallback."""
+        id_ = self._next_shape_id
+        scaled_cx, scaled_cy = svg_part.scale(cx, cy)
+        name = "Picture %d" % (id_ - 1)
+        desc = svg_part.desc
+        pic = self._grpSp.add_svg_pic(
+            id_, name, desc, png_rId, svg_rId, x, y, scaled_cx, scaled_cy
+        )
         return pic
 
     def _add_sp(

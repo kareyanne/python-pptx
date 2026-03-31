@@ -325,27 +325,23 @@ class PicturePlaceholder(_BaseSlidePlaceholder):
         return PlaceholderPicture(pic, self._parent)
 
     def _new_placeholder_pic(self, image_file):
-        """
-        Return a new `p:pic` element depicting the image in *image_file*,
-        suitable for use as a placeholder. In particular this means not
-        having an `a:xfrm` element, allowing its extents to be inherited from
-        its layout placeholder.
+        """Return a new `p:pic` element depicting the image in *image_file*.
+
+        Suitable for use as a placeholder — no `a:xfrm` element, so extents
+        are inherited from the layout placeholder.
         """
         image_part, rId, desc, image_size = self._get_or_add_image(image_file)
         shape_id, name = self.shape_id, self.name
-        pic = (
-            CT_Picture.new_svg_ph_pic(shape_id, name, desc, rId)
-            if image_part.ext == "svg"
-            else CT_Picture.new_ph_pic(shape_id, name, desc, rId)
-        )
+        if image_part.ext == "svg":
+            _, svg_rId, png_rId = self.part.get_or_add_svg_image_parts(image_file)
+            pic = CT_Picture.new_svg_ph_pic(shape_id, name, desc, png_rId, svg_rId)
+        else:
+            pic = CT_Picture.new_ph_pic(shape_id, name, desc, rId)
         pic.crop_to_fit(image_size, (self.width, self.height))
         return pic
 
     def _get_or_add_image(self, image_file):
-        """
-        Return an (image_part, rId, description, image_size) 4-tuple identifying the
-        related image part containing *image_file* and describing the image.
-        """
+        """Return an (image_part, rId, description, image_size) 4-tuple."""
         image_part, rId = self.part.get_or_add_image_part(image_file)
         desc, image_size = image_part.desc, image_part._px_size
         return image_part, rId, desc, image_size

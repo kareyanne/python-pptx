@@ -467,11 +467,12 @@ class DescribePicturePlaceholder(object):
         (((444, 333), ("l", "r")), ((333, 444), ("t", "b"))),
     )
     def it_creates_a_pic_element_to_help(self, request, image_size, crop_attr_names):
+        image_part_ = instance_mock(request, ImagePart, ext="png")
         _get_or_add_image_ = method_mock(
             request,
             PicturePlaceholder,
             "_get_or_add_image",
-            return_value=(42, "bar", image_size),
+            return_value=(image_part_, 42, "bar", image_size),
         )
         picture_ph = PicturePlaceholder(
             element("p:sp/(p:nvSpPr/p:cNvPr{id=2,name=foo},p:spPr/a:xfrm/a:ext{cx=99" ",cy=99})"),
@@ -504,7 +505,7 @@ class DescribePicturePlaceholder(object):
         image_file, rId, desc, image_size = "f.png", "rId6", "desc", (42, 24)
         part_prop_.return_value.get_or_add_image_part.return_value = (image_part_, rId)
         image_part_.desc, image_part_._px_size = desc, image_size
-        expected_value = rId, desc, image_size
+        expected_value = image_part_, rId, desc, image_size
         return placeholder, image_file, expected_value
 
     # fixture components ---------------------------------------------

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Optional, cast
 from xml.sax.saxutils import escape
 
 from pptx.oxml import parse_xml
@@ -44,7 +44,7 @@ class CT_Picture(BaseShapeElement):
             return None
 
         embeds = blip.xpath("./a:extLst/a:ext/asvg:svgBlip/@r:embed")
-        return cast(str | None, embeds[0] if embeds else None)
+        return cast(Optional[str], embeds[0] if embeds else None)
 
     def crop_to_fit(self, image_size, view_size):
         """
@@ -76,9 +76,9 @@ class CT_Picture(BaseShapeElement):
         return parse_xml(cls._pic_ph_tmpl() % (id_, name, desc, rId))
 
     @classmethod
-    def new_svg_ph_pic(cls, id_, name, desc, rId):
+    def new_svg_ph_pic(cls, id_, name, desc, png_rId, svg_rId):
         """Return a new `p:pic` placeholder element populated with SVG image markup."""
-        return parse_xml(cls._svg_pic_ph_tmpl() % (id_, name, escape(desc), rId, rId))
+        return parse_xml(cls._svg_pic_ph_tmpl() % (id_, name, escape(desc), png_rId, svg_rId))
 
     @classmethod
     def new_pic(cls, shape_id, name, desc, rId, x, y, cx, cy):
@@ -86,10 +86,10 @@ class CT_Picture(BaseShapeElement):
         return parse_xml(cls._pic_tmpl() % (shape_id, name, escape(desc), rId, x, y, cx, cy))
 
     @classmethod
-    def new_svg_pic(cls, shape_id, name, desc, rId, x, y, cx, cy):
+    def new_svg_pic(cls, shape_id, name, desc, png_rId, svg_rId, x, y, cx, cy):
         """Return new `<p:pic>` element tree configured with native SVG markup."""
         return parse_xml(
-            cls._svg_pic_tmpl() % (shape_id, name, escape(desc), rId, rId, x, y, cx, cy)
+            cls._svg_pic_tmpl() % (shape_id, name, escape(desc), png_rId, svg_rId, x, y, cx, cy)
         )
 
     @classmethod
